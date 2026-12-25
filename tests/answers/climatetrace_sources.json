@@ -1,0 +1,50 @@
+[
+ {
+  "id": 1753267,
+  "name": "Marathon Galveston Bay Refinery",
+  "sector": "fossil-fuel-operations",
+  "subsector": "oil-and-gas-refining",
+  "country": "USA",
+  "assetType": "Deep conversion Cracking-FCC-Resid HC-7",
+  "sourceType": "point-source",
+  "centroid": {
+   "longitude": -94.933456,
+   "latitude": 29.374692,
+   "srid": 4326
+  },
+  "gas": "co2e_100yr",
+  "emissionsQuantity": 7124793.728778308,
+  "emissionsFactor": 0.03412863005565833,
+  "emissionsFactorUnits": "t of CO2e_100yr per BBL",
+  "activity": 208762957,
+  "activityUnits": "BBL",
+  "capacity": 633000,
+  "capacityUnits": "BBL per day",
+  "capacityFactor": 329.7993001579779,
+  "year": 2024
+ },
+ {
+  "id": 1753266,
+  "name": "Motiva Port Arthur Refinery",
+  "sector": "fossil-fuel-operations",
+  "subsector": "oil-and-gas-refining",
+  "country": "USA",
+  "assetType": "Deep conversion Coking-FCC-GO-HC-6",
+  "sourceType": "point-source",
+  "centroid": {
+   "longitude": -93.960709,
+   "latitude": 29.884891,
+   "srid": 4326
+  },
+  "gas": "co2e_100yr",
+  "emissionsQuantity": 6114110.66551276,
+  "emissionsFactor": 0.02961758665575158,
+  "emissionsFactorUnits": "t of CO2e_100yr per BBL",
+  "activity": 206435140.59999996,
+  "activityUnits": "BBL",
+  "capacity": 640500,
+  "capacityUnits": "BBL per day",
+  "capacityFactor": 322.3031078844652,
+  "year": 2024
+ }
+]

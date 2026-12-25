@@ -1,0 +1,5 @@
+# Hyper knows the columns of every function. No row is asked for, so no request is sent
+query N
+SELECT count(*) FROM (SELECT * FROM climatetrace_sources('oil-and-gas-refining', 2024, country => 'USA') LIMIT 0)
+----
+0
