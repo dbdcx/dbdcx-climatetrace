@@ -1,18 +1,19 @@
 //! Table functions that read the records of a JSON API.
 
-use std::collections::HashMap;
 use std::marker::PhantomData;
 
 use dbdcx::Error;
 use dbdcx::arrow_buffer::Buffer;
 use dbdcx::functions::{Description, Function, HostContext, Metadata, RunContext, TableWork, Unit, Worker};
 use dbdcx::runtime::logging::Level;
-use serde_json::json;
-use serde_json::value::RawValue;
+use serde_json::{Value, json};
 
 use crate::http::{self, Url, log};
 use crate::pages::Pages;
-use crate::value::{self, BatchBuilder, Cell, Column};
+use crate::value::{self, Column};
+
+/// Rows per output, which must not exceed 16 MiB
+const OUTPUT_ROWS: usize = 4 * 1024;
 
 /// What a function asks for, and the columns of the records in the answer.
 pub trait Source: 'static {
@@ -47,68 +48,30 @@ pub const PAGE_SIZE: u64 = 10_000;
 async fn read<S: Source>(call: &Buffer, worker: &mut Worker) -> Result<Vec<u8>, Error> {
     let url = S::url(&Metadata::parse(call.to_vec())?)?;
     let mut pages = Pages::new(worker.host(), url, PAGE_SIZE);
-    let mut batch = BatchBuilder::new(S::COLUMNS);
     let mut rows = 0;
     while let Some(body) = pages.next().await? {
         let records = records(&body)?;
         pages.count(records.len() as u64);
         rows += records.len();
-        emit(records, S::COLUMNS, &mut batch, worker).await?;
+        for part in records.chunks(OUTPUT_ROWS) {
+            worker.emit_rows(&value::rows(part, S::COLUMNS)?).await?;
+            worker.progress(part.len() as u64);
+        }
     }
     log(Level::Trace, "read", json!({"rows": rows}));
     Ok(Vec::new())
 }
 
-/// Emits the rows of records. They are parsed one by one, so only their text is in memory.
-async fn emit(
-    records: Vec<&RawValue>,
-    columns: &[Column],
-    batch: &mut BatchBuilder,
-    worker: &mut Worker,
-) -> Result<(), Error> {
-    for record in records {
-        batch.add(cells(record, columns));
-        if batch.is_full() {
-            batch.emit(worker).await?;
-        }
-    }
-    batch.emit(worker).await
-}
-
-type Object<'a> = HashMap<String, &'a RawValue>;
-
-/// The object of a JSON text; an empty one if it is something else.
-fn object(json: &RawValue) -> Object<'_> {
-    serde_json::from_str(json.get()).unwrap_or_default()
-}
-
-/// The texts of the records of an answer. Null means that nothing was found.
-fn records(body: &[u8]) -> Result<Vec<&RawValue>, Error> {
-    let error = |_| Error::new(format!("the source did not answer a list: {}", http::excerpt(body)));
-    let records: Option<_> = serde_json::from_slice(body).map_err(error)?;
+/// The records of an answer. Null means that nothing was found.
+fn records(body: &[u8]) -> Result<Vec<Value>, Error> {
+    let records: Option<_> = serde_json::from_slice(body)
+        .map_err(|_| Error::new(format!("the source did not answer a list: {}", http::excerpt(body))))?;
     Ok(records.unwrap_or_default())
-}
-
-/// The values of a record, in the order of the columns. Most are in the object `centroid`.
-fn cells<'a>(record: &'a RawValue, columns: &[Column]) -> Vec<Cell<'a>> {
-    let members = object(record);
-    let nested = members.get("centroid").map(|value| object(value)).unwrap_or_default();
-    let value = |(name, kind): &Column| {
-        let value = nested.get(*name).or_else(|| members.get(*name))?.get();
-        match kind {
-            _ if value == "null" => None,
-            _ if value.starts_with('"') => serde_json::from_str::<String>(value).ok().map(Into::into),
-            // Numbers, booleans and, for a text, the JSON of anything else
-            _ => Some(value.into()),
-        }
-    };
-    columns.iter().map(value).collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::value::Type;
 
     #[test]
     fn records_are_a_list_or_null() {
@@ -118,15 +81,5 @@ mod tests {
             records(b"<html>").unwrap_err().0,
             "the source did not answer a list: <html>"
         );
-    }
-
-    #[test]
-    fn values_are_texts() {
-        let json = r#"{"a": "\u00e4 \"b\"", "b": 1.50, "c": null, "d": [1,  2]}"#;
-        let record: &RawValue = serde_json::from_str(json).unwrap();
-        let columns = ["a", "b", "c", "d", "e"].map(|name| (name, Type::Varchar));
-        let expected = [Some("ä \"b\""), Some("1.50"), None, Some("[1,  2]"), None];
-        let cells = cells(record, &columns);
-        assert_eq!(cells.iter().map(|cell| cell.as_deref()).collect::<Vec<_>>(), expected);
     }
 }

@@ -61,7 +61,6 @@ SELECT * FROM climatetrace_sources('oil-and-gas-refining', 2024, country => 'USA
 Planning sends no requests: the columns are part of the extension, and wrong arguments fail there.
 
 One worker asks for pages, first for one, then for 2 and 4 at a time, until a page is not full.
-Records are parsed one by one.
 
 Requests are sent up to 3 times if they fail or the server answers 500, 502, 503 or 504. Events for the log of the host are
 `read`, with the `rows`, and `retry`, with the `url` and the `status`.
