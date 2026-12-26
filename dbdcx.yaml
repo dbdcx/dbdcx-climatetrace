@@ -3,7 +3,7 @@ title: "Climate TRACE Emissions"
 description: >
   The yearly emissions of power plants, refineries, mines, factories and other sources worldwide, estimated by Climate
   TRACE.
-version: 0.0.3
+version: 0.0.4
 logo:
   light_theme: logo/light.svg
   dark_theme: logo/dark.svg
