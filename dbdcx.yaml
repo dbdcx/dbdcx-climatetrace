@@ -16,14 +16,24 @@ functions:
     parameters:
       - name: subsector
         type: varchar
+        description: >
+          The kind of source, e.g. electricity-generation, oil-and-gas-refining, coal-mining, cement or
+          iron-and-steel. The full list is at https://api.climatetrace.org/v6/definitions/subsectors.
       - name: year
         type: bigint
+        description: The year of the emissions, e.g. 2024.
       - name: country
         type: varchar
         optional: true
+        description: >
+          The ISO 3166 alpha-3 code of a country, e.g. USA, or the GADM id of a smaller area, e.g. IND.12_1. Without
+          it, the whole world.
       - name: gas
         type: varchar
         optional: true
+        description: >
+          co2, ch4 or n2o, or all gases as CO2 equivalent over 100 or 20 years, co2e_100yr or co2e_20yr. Without it,
+          co2e_100yr.
 
 examples:
   - title: "Climate TRACE emissions by source"
